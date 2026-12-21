@@ -10,8 +10,8 @@ import bisect
 import functools
 import threading
 import time
-from collections.abc import Hashable
-from typing import Any, Callable, Dict, List, NamedTuple, Optional, Tuple, TypeVar, cast
+from collections.abc import Callable, Hashable
+from typing import Any, NamedTuple, TypeVar, cast
 
 
 __all__ = ['Cache', 'ttl_cache']
@@ -65,7 +65,7 @@ class Cache:
 
             self.misses += 1
 
-    def put(self, key: Hashable, value: Any, ttl: Optional[int] = None) -> None:
+    def put(self, key: Hashable, value: Any, ttl: int | None = None) -> None:
         self._validate_key(key)
         self._validate_value(value)
         now = self.timer()
@@ -91,8 +91,8 @@ class Cache:
 
     def cache_clear(self) -> None:
         with self._lock:
-            self._cache: Dict[Any, CacheEntry] = {}
-            self._lru: List[CacheEntry] = []
+            self._cache: dict[Any, CacheEntry] = {}
+            self._lru: list[CacheEntry] = []
             self.hits = 0
             self.misses = 0
 
@@ -108,7 +108,7 @@ class Cache:
         if value is None:
             raise ValueError('Value cannot be None')
 
-    def _valid_until(self, start: float, ttl: Optional[int]) -> float:
+    def _valid_until(self, start: float, ttl: int | None) -> float:
         if ttl is None:
             ttl = self.default_ttl
         elif ttl <= 0:
@@ -136,22 +136,22 @@ class Cache:
             self._lru = self._lru[pos:]
 
 
-def _key_factory(args: Tuple[Hashable, ...], kwargs: Dict[str, Hashable]) -> Hashable:
+def _key_factory(args: tuple[Hashable, ...], kwargs: dict[str, Hashable]) -> Hashable:
     if not kwargs and len(args) == 1:
         return args[0]
     return (*args, _ARG_SEPARATOR, *kwargs.items())
 
 
 def ttl_cache(
-        producer: Optional[F] = None,
+        producer: F | None = None,
         *,
-        ttl: Optional[int] = None,
-        key_factory: Callable[[Tuple[Hashable, ...], Dict[str, Hashable]], Hashable] = _key_factory) -> F:
+        ttl: int | None = None,
+        key_factory: Callable[[tuple[Hashable, ...], dict[str, Hashable]], Hashable] = _key_factory) -> F:
     if producer is None:
         return functools.partial(ttl_cache, ttl=ttl, key_factory=key_factory)
 
     cache = Cache(default_ttl=ttl if ttl is not None else _DEFAULT_TTL)
-    dogpile_lock: Dict[Hashable, threading.Event] = {}
+    dogpile_lock: dict[Hashable, threading.Event] = {}
 
     @functools.wraps(producer)
     def wrapper(*args: Any, **kwargs: Any) -> Any:
