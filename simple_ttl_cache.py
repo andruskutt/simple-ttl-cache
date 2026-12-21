@@ -202,6 +202,6 @@ def ttl_cache(
 
     wrapper.cache_info = cache.cache_info
     wrapper.cache_clear = cache.cache_clear
-    wrapper.evict = cache.evict
+    wrapper.cache_evict = cache.evict
 
     return cast(F, wrapper)

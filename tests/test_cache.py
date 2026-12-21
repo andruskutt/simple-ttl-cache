@@ -106,7 +106,7 @@ def test_ttl_cache_decorator():
     assert stats.hits == 1
     assert stats.misses == 1
 
-    expensive_calculation.evict(0)
+    expensive_calculation.cache_evict(0)
     assert expensive_calculation(0) == 42
     stats = expensive_calculation.cache_info()
     assert stats.hits == 1
