@@ -1,6 +1,8 @@
 """Tests for simple_ttl_cache."""
 
 import copy
+import threading
+from concurrent.futures import ThreadPoolExecutor
 
 import pytest
 
@@ -143,3 +145,49 @@ def test_cache_key_factory():
     assert len(key) == 3
     assert key[0] == 1
     assert key[2] == ('a', 'b')
+
+
+def test_decorator_single_produce():
+    started = threading.Event()
+    release = threading.Event()
+    calls = 0
+
+    @ttl_cache(ttl=60)
+    def work(value):
+        nonlocal calls
+        calls += 1
+        started.set()
+        release.wait()
+        return value
+
+    workers = 8
+    with ThreadPoolExecutor(max_workers=workers) as pool:
+        futures = [pool.submit(work, 1) for _ in range(workers)]
+        started.wait()
+        release.set()
+        for future in futures:
+            assert future.result(timeout=1) == 1
+
+    assert calls == 1
+
+
+def test_decorator_exception_does_not_leave_waiters_blocked():
+    started = threading.Event()
+    release = threading.Event()
+
+    @ttl_cache(ttl=60)
+    def work():
+        started.set()
+        release.wait()
+        raise RuntimeError('producer failed')
+
+    with ThreadPoolExecutor(max_workers=2) as pool:
+        failed = pool.submit(work)
+        started.wait()
+        waiter = pool.submit(work)
+        release.set()
+
+        with pytest.raises(RuntimeError, match='producer failed'):
+            failed.result(timeout=1)
+
+        assert waiter.result(timeout=1) is None

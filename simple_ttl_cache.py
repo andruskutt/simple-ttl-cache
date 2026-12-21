@@ -175,7 +175,13 @@ def ttl_cache(
                 produce_in_progress = False
 
         if not produce_in_progress:
-            result = producer(*args, **kwargs)
+            try:
+                result = producer(*args, **kwargs)
+            except Exception:  # noqa: B902
+                del dogpile_lock[key]
+                producer_event.set()
+
+                raise
 
             with cache._lock:
                 cache._set_value(key, result, cache._valid_until(now, ttl))
