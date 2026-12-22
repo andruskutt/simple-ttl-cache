@@ -13,7 +13,6 @@ import time
 from collections.abc import Callable, Hashable
 from typing import Any, NamedTuple, TypeVar, cast
 
-
 __all__ = ['Cache', 'ttl_cache']
 
 # time to live in seconds
@@ -30,7 +29,7 @@ class CacheInfo(NamedTuple):
 
 
 class CacheEntry:
-    __slots__ = ('key', 'value', 'valid_until')
+    __slots__ = ('key', 'valid_until', 'value')
 
     def __init__(self, key: Hashable, value: Any, valid_until: float) -> None:
         self.key = key
@@ -64,6 +63,9 @@ class Cache:
                 return result.value
 
             self.misses += 1
+
+        return None
+
 
     def put(self, key: Hashable, value: Any, ttl: int | None = None) -> None:
         self._validate_key(key)
@@ -124,7 +126,7 @@ class Cache:
         bisect.insort_right(self._lru, cache_entry)
 
     def _remove_expired_entries(self, time: float) -> None:
-        pos = 0  # noqa: SIM113
+        pos = 0
         for e in self._lru:
             if e.valid_until > time:
                 break
@@ -177,7 +179,7 @@ def ttl_cache(
         if not produce_in_progress:
             try:
                 result = producer(*args, **kwargs)
-            except Exception:  # noqa: B902
+            except Exception:
                 del dogpile_lock[key]
                 producer_event.set()
 
