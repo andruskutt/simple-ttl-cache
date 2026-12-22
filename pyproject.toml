@@ -8,10 +8,10 @@ description = "TTL cache"
 readme = "README.md"
 requires-python = ">=3.10"
 keywords = ["caching"]
-license = {file = "LICENSE"}
+license = "MIT"
+license-files = ["LICENSE"]
 classifiers = [
     "Intended Audience :: Developers",
-    "License :: OSI Approved :: MIT License",
     "Operating System :: OS Independent",
     "Programming Language :: Python :: 3",
     "Programming Language :: Python :: 3 :: Only",
@@ -32,5 +32,5 @@ py-modules = ["simple_ttl_cache"]
 testpaths = ["tests"]
 
 [build-system]
-requires = ["setuptools>=61.0.0", "wheel"]
+requires = ["setuptools>=77.0.0"]
 build-backend = "setuptools.build_meta"
