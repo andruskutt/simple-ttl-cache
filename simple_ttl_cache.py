@@ -143,6 +143,35 @@ def _key_factory(args: tuple[Hashable, ...], kwargs: dict[str, Hashable]) -> Has
     return (*args, _ARG_SEPARATOR, *kwargs.items())
 
 
+class _Future:
+
+    def __init__(self) -> None:
+        self.event = threading.Event()
+        self._result = None
+        self._exception: Exception | None = None
+
+    def set_result(self, result: Any) -> None:
+        self._result = result
+        self.event.set()
+
+    def set_exception(self, exception: Exception) -> None:
+        self._exception = exception
+        self.event.set()
+
+    def exception(self) -> Exception | None:
+        self.event.wait()
+
+        return self._exception
+
+    def result(self) -> Any:
+        self.event.wait()
+
+        if self._exception is not None:
+            raise self._exception
+
+        return self._result
+
+
 def ttl_cache(
         producer: F | None = None,
         *,
@@ -152,7 +181,7 @@ def ttl_cache(
         return functools.partial(ttl_cache, ttl=ttl, key_factory=key_factory)
 
     cache = Cache(default_ttl=ttl if ttl is not None else _DEFAULT_TTL)
-    dogpile_lock: dict[Hashable, threading.Event] = {}
+    dogpile_lock: dict[Hashable, _Future] = {}
 
     @functools.wraps(producer)
     def wrapper(*args: Any, **kwargs: Any) -> Any:
@@ -172,32 +201,29 @@ def ttl_cache(
 
             producer_event = dogpile_lock.get(key)
             if producer_event is None:
-                dogpile_lock[key] = producer_event = threading.Event()
+                dogpile_lock[key] = producer_event = _Future()
                 produce_in_progress = False
 
         if not produce_in_progress:
             try:
                 result = producer(*args, **kwargs)
-            except Exception:
+            except Exception as exc:
                 del dogpile_lock[key]
-                producer_event.set()
+                producer_event.set_exception(exc)
 
                 raise
 
             with cache._lock:
-                cache._set_value(key, result, cache._valid_until(now, ttl))
+                cache._set_value(key, result, cache._valid_until(cache.timer(), ttl))
                 cache.misses += 1
 
                 del dogpile_lock[key]
-                producer_event.set()
+                producer_event.set_result(result)
         else:
-            producer_event.wait()
+            result = producer_event.result()
 
             with cache._lock:
-                result = cache._cache.get(key)
-                if result is not None:
-                    cache.hits += 1
-                    return result.value
+                cache.hits += 1
 
         return result
 

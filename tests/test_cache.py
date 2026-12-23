@@ -190,4 +190,5 @@ def test_decorator_exception_does_not_leave_waiters_blocked():
         with pytest.raises(RuntimeError, match='producer failed'):
             failed.result(timeout=1)
 
-        assert waiter.result(timeout=1) is None
+        with pytest.raises(RuntimeError, match='producer failed'):
+            waiter.result(timeout=1)
