@@ -148,17 +148,17 @@ class _Future:
     def __init__(self) -> None:
         self.event = threading.Event()
         self._result = None
-        self._exception: Exception | None = None
+        self._exception: BaseException | None = None
 
     def set_result(self, result: Any) -> None:
         self._result = result
         self.event.set()
 
-    def set_exception(self, exception: Exception) -> None:
+    def set_exception(self, exception: BaseException) -> None:
         self._exception = exception
         self.event.set()
 
-    def exception(self) -> Exception | None:
+    def exception(self) -> BaseException | None:
         self.event.wait()
 
         return self._exception
@@ -207,7 +207,7 @@ def ttl_cache(
         if not produce_in_progress:
             try:
                 result = producer(*args, **kwargs)
-            except Exception as exc:
+            except BaseException as exc:
                 del dogpile_lock[key]
                 producer_event.set_exception(exc)
 
