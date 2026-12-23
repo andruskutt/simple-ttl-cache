@@ -214,11 +214,17 @@ def ttl_cache(
                 raise
 
             with cache._lock:
-                cache._set_value(key, result, cache._valid_until(cache.timer(), ttl))
-                cache.misses += 1
+                try:
+                    cache._set_value(key, result, cache._valid_until(cache.timer(), ttl))
+                    cache.misses += 1
+                    producer_event.set_result(result)
+                except BaseException as exc:
+                    producer_event.set_exception(exc)
 
-                del dogpile_lock[key]
-                producer_event.set_result(result)
+                    raise
+                finally:
+                    del dogpile_lock[key]
+
         else:
             result = producer_event.result()
 
