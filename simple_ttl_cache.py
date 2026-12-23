@@ -1,5 +1,4 @@
-"""
-Minimal TTL cache.
+"""Minimal TTL cache.
 
 Homepage: https://github.com/andruskutt/simple-ttl-cache
 
