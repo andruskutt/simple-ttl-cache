@@ -69,6 +69,9 @@ class Cache:
     def put(self, key: Hashable, value: Any, ttl: int | None = None) -> None:
         self._validate_key(key)
         self._validate_value(value)
+        if ttl is not None and ttl <= 0:
+            raise ValueError(f'Invalid time to live {ttl}')
+
         now = self.timer()
 
         with self._lock:
@@ -112,8 +115,6 @@ class Cache:
     def _valid_until(self, start: float, ttl: int | None) -> float:
         if ttl is None:
             ttl = self.default_ttl
-        elif ttl <= 0:
-            raise ValueError(f'Invalid time to live {ttl}')
 
         return start + ttl
 
@@ -177,6 +178,9 @@ def ttl_cache(
         *,
         ttl: int | None = None,
         key_factory: Callable[[tuple[Hashable, ...], dict[str, Hashable]], Hashable] = _key_factory) -> F:
+    if ttl is not None and ttl <= 0:
+        raise ValueError(f'Invalid time to live {ttl}')
+
     if producer is None:
         return functools.partial(ttl_cache, ttl=ttl, key_factory=key_factory)
 
