@@ -65,7 +65,6 @@ class Cache:
 
         return None
 
-
     def put(self, key: Hashable, value: Any, ttl: int | None = None) -> None:
         self._validate_key(key)
         self._validate_value(value)
@@ -145,7 +144,6 @@ def _key_factory(args: tuple[Hashable, ...], kwargs: dict[str, Hashable]) -> Has
 
 
 class _Future:
-
     def __init__(self) -> None:
         self.event = threading.Event()
         self._result = None
@@ -174,10 +172,11 @@ class _Future:
 
 
 def ttl_cache(
-        producer: F | None = None,
-        *,
-        ttl: int | None = None,
-        key_factory: Callable[[tuple[Hashable, ...], dict[str, Hashable]], Hashable] = _key_factory) -> F:
+    producer: F | None = None,
+    *,
+    ttl: int | None = None,
+    key_factory: Callable[[tuple[Hashable, ...], dict[str, Hashable]], Hashable] = _key_factory,
+) -> F:
     if ttl is not None and ttl <= 0:
         raise ValueError(f'Invalid time to live {ttl}')
 
